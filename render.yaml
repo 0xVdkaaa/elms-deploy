@@ -1,0 +1,24 @@
+# Render Blueprint — eLMS (PSS-4702), Free web service.
+# Cara pakai: repo ini dihubungkan ke Render (New -> Blueprint),
+# atau buat Web Service manual dengan setting yang sama.
+# SECRET_KEY digenerate Render (generateValue) — jangan isi manual di sini.
+services:
+  - type: web
+    name: elms-0xvdkaaa
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com,elms.0xvdkaaa.com"
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com,https://elms.0xvdkaaa.com"
+      - key: SERVE_MEDIA
+        value: "1"
+      - key: ENABLE_SILK
+        value: "0"

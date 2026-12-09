@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+staticfiles/
+.env
+# db.sqlite3 SENGAJA tidak di-ignore: file seed (4 course, 3 user) ikut ke
+# image supaya deploy pertama langsung ada isinya. Catatan: SQLite di
+# container itu ephemeral — data berubah hilang saat redeploy/restart
+# di platform tanpa volume persisten.
