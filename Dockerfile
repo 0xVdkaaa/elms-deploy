@@ -18,7 +18,10 @@ RUN pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt
 COPY . /app/
 
 # Static admin dikumpulkan saat build (bukan saat runtime).
-RUN python manage.py collectstatic --noinput
+# Render TIDAK meng-inject env service ke Docker build, jadi collectstatic
+# butuh SECRET_KEY dummy khusus build-time. Key asli dari env Render tetap
+# dipakai saat runtime; dummy ini tidak pernah dipakai aplikasi berjalan.
+RUN DJANGO_SECRET_KEY=dummy-build-only-not-for-runtime python manage.py collectstatic --noinput
 
 EXPOSE 8000
 
