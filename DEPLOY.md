@@ -20,6 +20,13 @@
   4 dosen, 1 mahasiswa. User seed (username saja, password tidak dicatat di
   sini — Tina yang tahu): `admin` (superuser), `rizqyadp`
   (rizqyadp08@gmail.com), `ajib` (ajib.susanto@dsn.dinus.ac.id).
+  > UPDATE 9 Des 2026: file `db.sqlite3` ini DIHAPUS dari repo (bocor di
+  > repo publik — berisi hash password, termasuk `admin`/`admin`).
+  > Seed data (4 course, 4 dosen, 1 mahasiswa, 2 materi, grup Dosen /
+  > Mahasiswa) kini dibuat migrasi `coreapp/migrations/0002_seed_data.py`
+  > TANPA user. Akun `admin` dihapus otomatis tiap boot (`ensure_admin`);
+  > superuser baru hanya dari env `DJANGO_SUPERUSER_USERNAME` /
+  > `DJANGO_SUPERUSER_EMAIL` / `DJANGO_SUPERUSER_PASSWORD` di Render.
 - Template pakai Bootstrap CDN, tanpa file static lokal (selain static admin).
 - Kejanggalan kecil (tidak diperbaiki, di luar cakupan): nav di `base.html`
   menautkan `/users/` dan `/courses/` padahal rute itu tidak ada → 404.
@@ -49,8 +56,9 @@
 - `Dockerfile` baru: Python 3.12-slim, `collectstatic` saat build,
   `CMD` = `migrate` + `gunicorn ... --bind 0.0.0.0:${PORT:-8000}`.
 - Baru: `Procfile` (Railway/Render non-Docker), `.dockerignore`, `.env.example`.
-  `.dockerignore` SENGAJA tidak mengecualikan `db.sqlite3` supaya deploy
-  pertama langsung berisi seed.
+  `.dockerignore` awalnya SENGAJA tidak mengecualikan `db.sqlite3` supaya
+  deploy pertama langsung berisi seed — sudah diubah 9 Des 2026:
+  `db.sqlite3` kini di-ignore (bocor) dan seed diganti migrasi 0002.
 - `.env` berisi secret TIDAK dibuat/di-commit di mana pun. Secret key uji
   hanya hidup di shell saat testing, tidak tertulis di file/log.
 

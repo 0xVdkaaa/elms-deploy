@@ -25,6 +25,8 @@ RUN DJANGO_SECRET_KEY=dummy-build-only-not-for-runtime python manage.py collects
 
 EXPOSE 8000
 
-# Migrate (aman diulang; SQLite) lalu jalankan gunicorn di $PORT (platform
-# seperti Railway/Render mengisi $PORT; default 8000 bila tidak diset).
-CMD sh -c "python manage.py migrate --noinput && gunicorn eLMS.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --timeout 60"
+# Entrypoint: migrate (termasuk seed data tanpa user), hapus user 'admin'
+# legacy, buat superuser dari env bila diset, lalu jalankan gunicorn.
+COPY entrypoint.sh /app/
+RUN chmod +x /app/entrypoint.sh
+CMD ["./entrypoint.sh"]
