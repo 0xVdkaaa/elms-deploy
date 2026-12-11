@@ -13,9 +13,15 @@ Rules:
 - A missing/invalid env var only skips that user; the app still boots.
 - The hash is assigned directly to user.password (already hashed — never
   run through set_password, which would double-hash it).
-- Flags are only ever ADDED, never removed: 'rizqyadp' keeps whatever
-  staff/superuser flags it already has (it may be the DJANGO_SUPERUSER_*
-  superuser), 'ajib' only gains is_staff.
+- Flags are only ever ADDED, never removed — except for 'rizqyadp',
+  whose flags are FORCED to plain on every boot (is_staff=False,
+  is_superuser=False). Reason: `ensure_admin` runs first in
+  entrypoint.sh and creates a superuser with username 'rizqyadp'
+  (from DJANGO_SUPERUSER_*); without forcing, that account would
+  stay a superuser with the demo password and its JWT would carry
+  is_staff=True, defeating the StaffJwtAuth role check. The
+  superuser login for /admin/ is the demo account 'admin', NOT
+  'rizqyadp'. 'ajib' only gains is_staff.
 """
 import os
 import re
@@ -30,7 +36,7 @@ HASH_RE = re.compile(r"^pbkdf2_sha256\$\d+\$[^$]+\$[^$]+$")
 DEMO_USERS = {
     "admin": ("DEMO_ADMIN_PASSWORD_HASH", "admin@elms.0xvdkaaa.com", True, True),
     "ajib": ("DEMO_AJIB_PASSWORD_HASH", "ajib.susanto@dsn.dinus.ac.id", True, None),
-    "rizqyadp": ("DEMO_RIZQYADP_PASSWORD_HASH", "111202013139@mhs.dinus.ac.id", None, None),
+    "rizqyadp": ("DEMO_RIZQYADP_PASSWORD_HASH", "111202013139@mhs.dinus.ac.id", False, False),
 }
 
 
