@@ -11,6 +11,7 @@ urlpatterns = [
     # P10: halaman Courses HTML (search/sort/pagination) + perbaikan nav
     path('courses/', views.courses_list, name='courses_list'),
     path('users/', views.users_list, name='users_list'),
+    path('dosen/', views.dosen_list, name='dosen_list'),
     path('statistik/', views.user_statistik, name='user_statistik'),
 
     path('course/<int:id>/', views.course_detail, name='course_detail'),

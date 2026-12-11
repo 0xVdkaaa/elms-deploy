@@ -8,6 +8,15 @@ Env vars (values are full Django password hashes, e.g. pbkdf2_sha256$...):
 - DEMO_AJIB_PASSWORD_HASH     -> user 'ajib'      (staff, dosen)
 - DEMO_RIZQYADP_PASSWORD_HASH -> user 'rizqyadp'  (mahasiswa, plain user)
 
+Group assignment (fix 11 Des 2026 — tombol "Gabung Kelas Ini" di
+course_detail hanya muncul bila user masuk grup "Mahasiswa", dan
+dashboard dosen hanya terisi bila user masuk grup "Dosen"; sebelumnya
+tidak ada demo user yang masuk grup mana pun, jadi rizqyadp tidak
+pernah melihat tombol daftar):
+- 'ajib'     -> grup "Dosen"
+- 'rizqyadp' -> grup "Mahasiswa"
+- 'admin'    -> tanpa grup (superuser dialihkan ke /admin/ dari home)
+
 Rules:
 - No password (plain or hashed) is ever hardcoded here or logged.
 - A missing/invalid env var only skips that user; the app still boots.
@@ -27,16 +36,18 @@ import os
 import re
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
 
 HASH_RE = re.compile(r"^pbkdf2_sha256\$\d+\$[^$]+\$[^$]+$")
 
-# username -> (env var, email, is_staff, is_superuser)
+# username -> (env var, email, is_staff, is_superuser, group)
 # is_staff/is_superuser of None means "leave as-is".
+# group of None means "no group".
 DEMO_USERS = {
-    "admin": ("DEMO_ADMIN_PASSWORD_HASH", "admin@elms.0xvdkaaa.com", True, True),
-    "ajib": ("DEMO_AJIB_PASSWORD_HASH", "ajib.susanto@dsn.dinus.ac.id", True, None),
-    "rizqyadp": ("DEMO_RIZQYADP_PASSWORD_HASH", "111202013139@mhs.dinus.ac.id", False, False),
+    "admin": ("DEMO_ADMIN_PASSWORD_HASH", "admin@elms.0xvdkaaa.com", True, True, None),
+    "ajib": ("DEMO_AJIB_PASSWORD_HASH", "ajib.susanto@dsn.dinus.ac.id", True, None, "Dosen"),
+    "rizqyadp": ("DEMO_RIZQYADP_PASSWORD_HASH", "111202013139@mhs.dinus.ac.id", False, False, "Mahasiswa"),
 }
 
 
@@ -45,7 +56,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         User = get_user_model()
-        for username, (env_var, email, is_staff, is_superuser) in DEMO_USERS.items():
+        for username, (env_var, email, is_staff, is_superuser, group_name) in DEMO_USERS.items():
             password_hash = os.environ.get(env_var, "").strip()
             if not password_hash:
                 self.stdout.write(f"No {env_var} set; skipping demo user '{username}'.")
@@ -65,5 +76,10 @@ class Command(BaseCommand):
                 user.is_superuser = is_superuser
             user.password = password_hash
             user.save()
+            if group_name:
+                group, _ = Group.objects.get_or_create(name=group_name)
+                user.groups.add(group)
             self.stdout.write(
-                f"Demo user '{username}' {'created' if created else 'updated'}.")
+                f"Demo user '{username}' {'created' if created else 'updated'}"
+                + (f" (grup {group_name})" if group_name else ".")
+            )

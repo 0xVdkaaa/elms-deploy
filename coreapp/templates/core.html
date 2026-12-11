@@ -140,6 +140,9 @@
                 {% elif is_dosen %} <i class="fas fa-chalkboard text-primary me-2"></i> Kelas Saya
                 {% else %} <i class="fas fa-book-reader text-primary me-2"></i> Kelas Anda {% endif %}
             </h4>
+            <a href="{% url 'dosen_list' %}" class="btn btn-outline-primary btn-sm fw-bold ms-auto">
+                <i class="fas fa-chalkboard-teacher me-1"></i> Daftar Pengajar
+            </a>
         </div>
         
         <div class="row">

@@ -154,6 +154,13 @@ def courses_list(request):
     })
 
 
+# --- Halaman daftar pengajar (11 Des 2026) ---
+def dosen_list(request):
+    """Daftar dosen + mata kuliah yang diampu masing-masing."""
+    dosen = Dosen.objects.prefetch_related('course_set').order_by('nama')
+    return render(request, 'dosen_list.html', {'dosen_list': dosen})
+
+
 # --- Perbaikan nav /users/ (sebelumnya 404) ---
 def users_list(request):
     """Daftar pengguna (template all_users.html yang sudah ada)."""

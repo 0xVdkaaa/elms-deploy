@@ -282,3 +282,37 @@ class ApiTestCase(TestCase):
     def test_users_me_requires_jwt(self):
         resp = self.client.get('/api/users/me')
         self.assertEqual(resp.status_code, 401)
+
+
+class DosenListPageTest(TestCase):
+    def test_dosen_list_shows_seeded_dosen(self):
+        # Seed migrasi 0002 sudah berisi 4 dosen (Ajib, Budi, Syaifur, Yani).
+        resp = self.client.get('/dosen/')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Ajib Susanto")
+        self.assertContains(resp, "Yani Parti Astuti")
+        self.assertContains(resp, "0615127404")
+
+
+class DemoUsersGroupTest(TestCase):
+    def test_demo_users_get_groups(self):
+        # ensure_demo_users harus memasukkan ajib ke grup Dosen dan
+        # rizqyadp ke grup Mahasiswa (tombol daftar hanya muncul untuk
+        # anggota grup Mahasiswa). Pakai hash asli dari make_password.
+        import os
+        from unittest import mock
+        from django.contrib.auth.hashers import make_password
+        from django.core.management import call_command
+        env = {
+            "DEMO_ADMIN_PASSWORD_HASH": make_password("x"),
+            "DEMO_AJIB_PASSWORD_HASH": make_password("x"),
+            "DEMO_RIZQYADP_PASSWORD_HASH": make_password("x"),
+        }
+        with mock.patch.dict(os.environ, env):
+            call_command("ensure_demo_users")
+        ajib = User.objects.get(username="ajib")
+        rizqyadp = User.objects.get(username="rizqyadp")
+        self.assertTrue(ajib.groups.filter(name="Dosen").exists())
+        self.assertTrue(rizqyadp.groups.filter(name="Mahasiswa").exists())
+        self.assertFalse(
+            User.objects.get(username="admin").groups.exists())
