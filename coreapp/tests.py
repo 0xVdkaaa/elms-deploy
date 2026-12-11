@@ -212,10 +212,15 @@ class ApiTestCase(TestCase):
             content_type='application/json')
         self.assertEqual(resp.status_code, 401)
 
-    def test_create_course_with_jwt(self):
+    def _token_for(self, username, is_staff=False):
         from ninja_simple_jwt.jwt.token_operations import get_access_token_for_user
-        user = User.objects.create(username='apitest')
+        user = User.objects.create(username=username, is_staff=is_staff)
         token, _ = get_access_token_for_user(user)
+        return token
+
+    def test_create_course_with_jwt(self):
+        # Akun staf (admin/dosen) boleh menulis (P9 + cek peran staf).
+        token = self._token_for('apitest', is_staff=True)
         resp = self.client.post(
             '/api/courses',
             data='{"name": "Baru", "teacher_id": %d}' % self.teacher.id,
@@ -223,6 +228,45 @@ class ApiTestCase(TestCase):
             HTTP_AUTHORIZATION='Bearer ' + token)
         self.assertEqual(resp.status_code, 201)
         self.assertEqual(resp.json()['name'], "Baru")
+
+    def test_create_course_student_forbidden(self):
+        # Token mahasiswa (bukan staf) ditolak 403 — perbaikan 11 Des 2026.
+        token = self._token_for('mahasiswa1', is_staff=False)
+        resp = self.client.post(
+            '/api/courses',
+            data='{"name": "Baru", "teacher_id": %d}' % self.teacher.id,
+            content_type='application/json',
+            HTTP_AUTHORIZATION='Bearer ' + token)
+        self.assertEqual(resp.status_code, 403)
+        self.assertFalse(Course.objects.filter(name="Baru").exists())
+
+    def test_update_course_student_forbidden(self):
+        token = self._token_for('mahasiswa1', is_staff=False)
+        resp = self.client.put(
+            '/api/courses/%d' % self.course.id,
+            data='{"name": "Diubah", "teacher_id": %d}' % self.teacher.id,
+            content_type='application/json',
+            HTTP_AUTHORIZATION='Bearer ' + token)
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(
+            Course.objects.get(pk=self.course.id).name,
+            "Pemrograman Django")
+
+    def test_delete_course_student_forbidden(self):
+        token = self._token_for('mahasiswa1', is_staff=False)
+        resp = self.client.delete(
+            '/api/courses/%d' % self.course.id,
+            HTTP_AUTHORIZATION='Bearer ' + token)
+        self.assertEqual(resp.status_code, 403)
+        self.assertTrue(Course.objects.filter(pk=self.course.id).exists())
+
+    def test_delete_course_staff_allowed(self):
+        token = self._token_for('stafhapus', is_staff=True)
+        resp = self.client.delete(
+            '/api/courses/%d' % self.course.id,
+            HTTP_AUTHORIZATION='Bearer ' + token)
+        self.assertEqual(resp.status_code, 204)
+        self.assertFalse(Course.objects.filter(pk=self.course.id).exists())
 
     def test_browse_pagination(self):
         # NOTE: seed data (migrasi 0002_seed_data) juga berisi course, jadi
