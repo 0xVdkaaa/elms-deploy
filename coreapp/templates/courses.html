@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Daftar Mata Kuliah{% endblock %}
+{% block content %}
+<h2 class="mb-3">Daftar Mata Kuliah</h2>
+
+<form method="get" class="row g-2 mb-4">
+  <div class="col-md-6">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Cari nama mata kuliah...">
+  </div>
+  <div class="col-md-3">
+    <select name="sort" class="form-select">
+      <option value="name" {% if sort == 'name' %}selected{% endif %}>Nama (A-Z)</option>
+      <option value="-name" {% if sort == '-name' %}selected{% endif %}>Nama (Z-A)</option>
+      <option value="price" {% if sort == 'price' %}selected{% endif %}>Harga termurah</option>
+      <option value="-price" {% if sort == '-price' %}selected{% endif %}>Harga termahal</option>
+    </select>
+  </div>
+  <div class="col-md-3">
+    <button class="btn btn-primary w-100">Cari</button>
+  </div>
+</form>
+
+<div class="row">
+  {% for course in courses %}
+  <div class="col-md-4 mb-4">
+    <div class="card shadow-sm h-100">
+      {% if course.image %}
+        <img src="{{ course.image.url }}" class="card-img-top" alt="{{ course.name }}">
+      {% endif %}
+      <div class="card-body">
+        <h5 class="card-title">{{ course.name }}</h5>
+        <p class="card-text">{{ course.description|truncatewords:15 }}</p>
+        <p class="fw-bold">Rp {{ course.price|floatformat:0 }}</p>
+        <a href="{% url 'course_detail' course.id %}" class="btn btn-sm btn-outline-primary">Lihat Detail</a>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-muted">Belum ada mata kuliah.</p>
+  {% endfor %}
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<nav aria-label="Pagination">
+  <ul class="pagination">
+    {% if page_obj.has_previous %}
+    <li class="page-item"><a class="page-link" href="?q={{ q }}&sort={{ sort }}&page={{ page_obj.previous_page_number }}">&laquo; Sebelumnya</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+    <li class="page-item"><a class="page-link" href="?q={{ q }}&sort={{ sort }}&page={{ page_obj.next_page_number }}">Berikutnya &raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

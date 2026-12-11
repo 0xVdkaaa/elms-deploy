@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Statistik Pengguna{% endblock %}
+{% block content %}
+<h2 class="mb-3">Statistik Pengguna</h2>
+<table class="table table-bordered table-striped">
+  <tbody>
+    <tr><th>Total Pengguna (User)</th><td>{{ total_user }}</td></tr>
+    <tr><th>Total Dosen</th><td>{{ total_dosen }}</td></tr>
+    <tr><th>Total Mahasiswa</th><td>{{ total_mahasiswa }}</td></tr>
+    <tr><th>Total Mata Kuliah</th><td>{{ total_course }}</td></tr>
+    <tr><th>Total Materi</th><td>{{ total_modul }}</td></tr>
+    <tr><th>Total Peserta Kelas</th><td>{{ total_member }}</td></tr>
+    <tr><th>Total Pendaftaran (Enrollment)</th><td>{{ total_enrollment }}</td></tr>
+    <tr><th>Total Komentar</th><td>{{ total_comment }}</td></tr>
+  </tbody>
+</table>
+{% endblock %}

@@ -58,6 +58,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # local app
     "coreapp",
+    # Django Ninja + JWT (P8/P9)
+    "ninja_simple_jwt",
 ]
 if SILK_ENABLED:
     INSTALLED_APPS.append("silk")  # Profiling ORM (syarat UTS) — aktif bila ENABLE_SILK=1
@@ -142,3 +144,12 @@ if not DEBUG:
 # PENGATURAN LOGIN & REDIRECT
 LOGIN_REDIRECT_URL = "home"
 LOGIN_URL = "login"
+
+# JWT (P9, django-ninja-simple-jwt): pakai HS256 dengan SECRET_KEY Django
+# supaya tidak butuh file kunci RSA (jwt-signing.pem) di repo / Render.
+# Tanpa ini, obtain token gagal karena file kunci default tidak ada.
+NINJA_SIMPLE_JWT = {
+    "JWT_ALGORITHM": "HS256",
+    "JWT_PRIVATE_KEY": SECRET_KEY,
+    "JWT_PUBLIC_KEY": SECRET_KEY,
+}

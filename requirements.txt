@@ -3,3 +3,5 @@ Pillow
 django-silk
 gunicorn
 whitenoise
+django-ninja==1.8.0
+django-ninja-simple-jwt==0.8.1

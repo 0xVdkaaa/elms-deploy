@@ -3,7 +3,8 @@ from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.db.models import Count
 from django.contrib import messages
-from .models import Course, CourseMember, CourseContent
+from django.core.paginator import Paginator
+from .models import Course, CourseMember, CourseContent, Comment, Dosen, Mahasiswa, Enrollment
 
 def home(request):
     if not request.user.is_authenticated:
@@ -90,6 +91,7 @@ def course_detail(request, id):
     context = {
         'course': course,
         'moduls': moduls,
+        'comments': Comment.objects.filter(course=course).select_related('user').order_by('-created_at'),
         'is_enrolled': is_enrolled,
         'is_teacher': is_teacher,
         'is_mahasiswa': is_mahasiswa,
@@ -130,3 +132,64 @@ def add_materi(request, id):
             messages.error(request, "Judul materi wajib diisi!")
 
     return render(request, 'course_content_list.html', {'course': course})
+
+
+# --- P10: Halaman Courses HTML (search / sort / pagination) ---
+def courses_list(request):
+    """Daftar mata kuliah HTML dengan cari, urut, dan paginasi (5/halaman)."""
+    qs = Course.objects.select_related('teacher').all()
+    q = request.GET.get('q', '').strip()
+    if q:
+        qs = qs.filter(name__icontains=q)
+    sort = request.GET.get('sort', 'name')
+    if sort in ('name', '-name', 'price', '-price', 'id', '-id'):
+        qs = qs.order_by(sort)
+    paginator = Paginator(qs, 5)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    return render(request, 'courses.html', {
+        'page_obj': page_obj,
+        'courses': page_obj.object_list,
+        'q': q,
+        'sort': sort,
+    })
+
+
+# --- Perbaikan nav /users/ (sebelumnya 404) ---
+def users_list(request):
+    """Daftar pengguna (template all_users.html yang sudah ada)."""
+    return render(request, 'all_users.html',
+                  {'myusers': User.objects.all().order_by('username')})
+
+
+# --- P7 gap: User Statistik ---
+def user_statistik(request):
+    """Halaman statistik sederhana: jumlah user, dosen, mahasiswa,
+    course, materi, peserta, dan pendaftaran."""
+    context = {
+        'total_user': User.objects.count(),
+        'total_dosen': Dosen.objects.count(),
+        'total_mahasiswa': Mahasiswa.objects.count(),
+        'total_course': Course.objects.count(),
+        'total_modul': CourseContent.objects.count(),
+        'total_member': CourseMember.objects.count(),
+        'total_enrollment': Enrollment.objects.count(),
+        'total_comment': Comment.objects.count(),
+    }
+    return render(request, 'statistik.html', context)
+
+
+# --- Comment posting (model Comment sebelumnya tanpa view/URL) ---
+def add_comment(request, id):
+    """Tambah komentar pada sebuah course. Hanya user yang login."""
+    course = get_object_or_404(Course, id=id)
+    if not request.user.is_authenticated:
+        messages.error(request, "Login dulu untuk berkomentar.")
+        return redirect('login')
+    if request.method == 'POST':
+        text = (request.POST.get('text') or '').strip()
+        if text:
+            Comment.objects.create(course=course, user=request.user, text=text)
+            messages.success(request, "Komentar berhasil ditambahkan.")
+            return redirect('course_detail', id=id)
+        messages.error(request, "Komentar tidak boleh kosong.")
+    return render(request, 'add_comment.html', {'course': course})

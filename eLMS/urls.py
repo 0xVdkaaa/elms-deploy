@@ -4,6 +4,7 @@ from django.contrib.auth import views as auth_views
 from django.conf import settings
 from django.conf.urls.static import static
 from django.views.static import serve as static_serve
+from coreapp.api import api
 
 urlpatterns = [
     # Begal rute logout admin
@@ -12,6 +13,11 @@ urlpatterns = [
 
     # Sambungan ke rute aplikasi lu
     path('', include('coreapp.urls')),
+
+    # REST API Django Ninja (P8) + JWT auth (P9) — docs di /api/docs.
+    # Diletakkan setelah include coreapp agar /api/course-stat/ lama
+    # tetap dilayani view lama, bukan 404 dari Ninja.
+    path('api/', api.urls),
 ]
 
 # Dashboard profiling Django Silk — hanya bila ENABLE_SILK=1 (default mati
