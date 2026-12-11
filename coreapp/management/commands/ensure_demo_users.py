@@ -1,0 +1,63 @@
+"""Create/update the three demo accounts from password HASHES in env vars.
+
+Runs on every boot (after `ensure_admin` in entrypoint.sh) so the demo
+accounts survive the ephemeral SQLite database on Render.
+
+Env vars (values are full Django password hashes, e.g. pbkdf2_sha256$...):
+- DEMO_ADMIN_PASSWORD_HASH    -> user 'admin'     (staff + superuser)
+- DEMO_AJIB_PASSWORD_HASH     -> user 'ajib'      (staff, dosen)
+- DEMO_RIZQYADP_PASSWORD_HASH -> user 'rizqyadp'  (mahasiswa, plain user)
+
+Rules:
+- No password (plain or hashed) is ever hardcoded here or logged.
+- A missing/invalid env var only skips that user; the app still boots.
+- The hash is assigned directly to user.password (already hashed — never
+  run through set_password, which would double-hash it).
+- Flags are only ever ADDED, never removed: 'rizqyadp' keeps whatever
+  staff/superuser flags it already has (it may be the DJANGO_SUPERUSER_*
+  superuser), 'ajib' only gains is_staff.
+"""
+import os
+import re
+
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+
+HASH_RE = re.compile(r"^pbkdf2_sha256\$\d+\$[^$]+\$[^$]+$")
+
+# username -> (env var, email, is_staff, is_superuser)
+# is_staff/is_superuser of None means "leave as-is".
+DEMO_USERS = {
+    "admin": ("DEMO_ADMIN_PASSWORD_HASH", "admin@elms.0xvdkaaa.com", True, True),
+    "ajib": ("DEMO_AJIB_PASSWORD_HASH", "ajib.susanto@dsn.dinus.ac.id", True, None),
+    "rizqyadp": ("DEMO_RIZQYADP_PASSWORD_HASH", "111202013139@mhs.dinus.ac.id", None, None),
+}
+
+
+class Command(BaseCommand):
+    help = "Create/update demo accounts from password hashes in env vars."
+
+    def handle(self, *args, **options):
+        User = get_user_model()
+        for username, (env_var, email, is_staff, is_superuser) in DEMO_USERS.items():
+            password_hash = os.environ.get(env_var, "").strip()
+            if not password_hash:
+                self.stdout.write(f"No {env_var} set; skipping demo user '{username}'.")
+                continue
+            if not HASH_RE.match(password_hash):
+                self.stdout.write(self.style.WARNING(
+                    f"{env_var} is not a valid pbkdf2_sha256 hash; "
+                    f"demo user '{username}' NOT created/updated."))
+                continue
+            user, created = User.objects.get_or_create(
+                username=username, defaults={"email": email, "is_active": True})
+            user.email = email
+            user.is_active = True
+            if is_staff is not None:
+                user.is_staff = is_staff
+            if is_superuser is not None:
+                user.is_superuser = is_superuser
+            user.password = password_hash
+            user.save()
+            self.stdout.write(
+                f"Demo user '{username}' {'created' if created else 'updated'}.")

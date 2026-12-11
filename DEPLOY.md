@@ -161,3 +161,30 @@ terus jalan):**
 - Akun demo untuk presentasi: pakai user seed `rizqyadp` / `ajib` (password
   milik Tina), atau buat superuser baru di host (`python manage.py
   createsuperuser`) setelah deploy.
+
+## Update 11 Des 2026 — PSS P8–P11 + akun demo via env (Tina: "gas semuanya")
+
+- **REST API (P8)** — Django Ninja di `coreapp/api.py`, mount `/api/`, docs
+  interaktif `/api/docs`. CRUD `/api/courses`, `/api/members`, `/api/users/me`.
+- **JWT (P9)** — `django-ninja-simple-jwt`, router `/api/auth` (sign-in,
+  token-refresh, sign-out). Semua tulis (POST/PUT/DELETE) butuh `HttpJwtAuth`.
+- **Throttling/pagination/filtering (P10)** — anon 10/menit, pagination 5 data,
+  filter/search + sorting di `/api/courses/browse`, plus halaman HTML
+  `/courses/` (search/sort/pagination), `/users/`, `/statistik/`.
+- **Model + testing (P11)** — `Course.max_students`, `CourseMember.roles`,
+  model `Enrollment` + validasi kuota; migrasi `0003`; 15 test hijau
+  (`python manage.py test`).
+- **Akun demo — PENTING, cara baru:** `db.sqlite3` SUDAH TIDAK ada di repo
+  (dihapus 9 Des 2026, bocor) dan TIDAK dikembalikan. Akun demo dibuat tiap
+  boot oleh `coreapp/management/commands/ensure_demo_users.py` (dijalankan
+  entrypoint setelah `ensure_admin`) dari HASH password di env var Render:
+  `DEMO_ADMIN_PASSWORD_HASH` (user `admin`, staff+superuser),
+  `DEMO_AJIB_PASSWORD_HASH` (user `ajib`, staff),
+  `DEMO_RIZQYADP_PASSWORD_HASH` (user `rizqyadp`, mahasiswa).
+  Nilai env var adalah hash Django lengkap (`pbkdf2_sha256$...`), BUKAN
+  password plaintext — jangan tulis nilainya di repo/chat/file. Tanpa ketiga
+  env var ini, aplikasi tetap jalan tapi akun demo tidak ada. Hash-nya
+  dipegang pemilik repo; set di Render → Environment, lalu redeploy.
+  Perintah ini TIDAK PERNAH menurunkan flag: `rizqyadp` mempertahankan
+  status staff/superuser yang sudah ada (mis. bila ia superuser dari
+  `DJANGO_SUPERUSER_*`).
