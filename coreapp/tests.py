@@ -121,7 +121,10 @@ class CourseFilteringTest(TestCase):
                               teacher=self.teacher)
 
     def test_filter_courses_by_price(self):
-        affordable_courses = Course.objects.filter(price__lt=200000)
+        # NOTE: seed data (migrasi 0002_seed_data) juga berisi course, jadi
+        # batasi ke course buatan test ini saja.
+        affordable_courses = Course.objects.filter(
+            price__lt=200000, name__startswith="Kursus")
         self.assertEqual(affordable_courses.count(), 1)
         self.assertEqual(affordable_courses.first().name, "Kursus 1")
 
@@ -198,8 +201,9 @@ class ApiTestCase(TestCase):
     def test_list_courses_public(self):
         resp = self.client.get('/api/courses')
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(len(resp.json()), 1)
-        self.assertEqual(resp.json()[0]['name'], "Pemrograman Django")
+        # NOTE: seed data (migrasi 0002_seed_data) juga berisi course.
+        names = [c['name'] for c in resp.json()]
+        self.assertIn("Pemrograman Django", names)
 
     def test_create_course_requires_jwt(self):
         resp = self.client.post(
@@ -221,12 +225,15 @@ class ApiTestCase(TestCase):
         self.assertEqual(resp.json()['name'], "Baru")
 
     def test_browse_pagination(self):
-        resp = self.client.get('/api/courses/browse')
+        # NOTE: seed data (migrasi 0002_seed_data) juga berisi course, jadi
+        # cari course test ini lewat parameter search.
+        resp = self.client.get('/api/courses/browse?search=Pemrograman Django')
         self.assertEqual(resp.status_code, 200)
         body = resp.json()
         # PageNumberPagination: {'items': [...], 'count': N}
         self.assertIn('items', body)
         self.assertEqual(body['count'], 1)
+        self.assertEqual(body['items'][0]['name'], "Pemrograman Django")
 
     def test_users_me_requires_jwt(self):
         resp = self.client.get('/api/users/me')
